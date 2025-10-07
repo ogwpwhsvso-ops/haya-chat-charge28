@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>شحن هايا شات</title>
+  <style>
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background: #f5f7fa;
+      text-align: center;
+      padding: 20px;
+      direction: rtl;
+    }
+    .container {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      padding: 25px;
+      max-width: 400px;
+      margin: auto;
+    }
+    h2 {
+      color: #2c3e50;
+    }
+    input, select, button {
+      padding: 10px;
+      margin: 10px 0;
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    button {
+      background: #27ae60;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #219150;
+    }
+    .footer {
+      margin-top: 20px;
+      font-weight: bold;
+      color: #8e44ad;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>💎 شحن هايا شات 💎</h2>
+
+    <label>أدخل الـ ID الخاص بك:</label>
+    <input type="text" id="userId" placeholder="اكتب الـ ID هنا">
+
+    <label>اختر عدد الكونزات:</label>
+    <select id="coins" onchange="toggleCustomInput(this.value)">
+      <option value="5000">5,000</option>
+      <option value="10000">10,000</option>
+      <option value="50000">50,000</option>
+      <option value="100000">100,000</option>
+      <option value="500000">500,000</option>
+      <option value="1000000">1,000,000</option>
+      <option value="2000000">2,000,000</option>
+      <option value="3000000">3,000,000</option>
+      <option value="5000000">5,000,000</option>
+      <option value="custom">عدد مخصص</option>
+    </select>
+
+    <input type="number" id="customCoins" placeholder="اكتب عدد الكونزات" style="display:none;">
+
+    <label>اختر الدولة:</label>
+    <input type="text" id="countrySearch" placeholder="🔍 ابحث عن الدولة" onkeyup="filterCountries()">
+    <select id="country" size="6" onchange="updatePayments()"></select>
+
+    <label>طريقة الدفع:</label>
+    <select id="payment"></select>
+
+    <button onclick="sendToTelegram()">🚀 إرسال الطلب عبر التلكرام</button>
+
+    <div class="footer">
+      🔰 وكيل شحن معتمد إلى كافة الدول 🔰
+    </div>
+  </div>
+
+  <script>
+    const countryPayments = {
+      "🇮🇶 العراق - Iraq": ["زين كاش", "آسيا حوالة", "ماستر كارد"],
+      "🇸🇦 السعودية - Saudi Arabia": ["مدى", "فيزا", "تحويل بنكي"],
+      "🇪🇬 مصر - Egypt": ["فودافون كاش", "بايبال", "تحويل بنكي"],
+      "🇦🇪 الإمارات - UAE": ["تحويل بنكي", "بايبال", "فيزا"],
+      "🇶🇦 قطر - Qatar": ["تحويل بنكي", "بايبال", "فيزا"],
+      "🇰🇼 الكويت - Kuwait": ["كي نت", "فيزا", "تحويل بنكي"],
+      "🇧🇭 البحرين - Bahrain": ["فيزا", "بايبال", "تحويل بنكي"],
+      "🇴🇲 عمان - Oman": ["تحويل بنكي", "فيزا", "بايبال"],
+      "🇱🇧 لبنان - Lebanon": ["OMT", "ويسترن يونيون", "تحويل بنكي"],
+      "🇯🇴 الأردن - Jordan": ["eFAWATEERcom", "بايبال", "تحويل بنكي"],
+      "🇲🇦 المغرب - Morocco": ["إنوي كاش", "بايبال", "تحويل بنكي"],
+      "🇩🇿 الجزائر - Algeria": ["بريد موب", "بايبال", "تحويل بنكي"],
+      "🇹🇳 تونس - Tunisia": ["ديجيتال كاش", "بايبال", "تحويل بنكي"],
+      "🇱🇾 ليبيا - Libya": ["موبي كاش", "ويسترن يونيون", "تحويل بنكي"],
+      "🇹🇷 تركيا - Turkey": ["بابارا", "تحويل بنكي", "فيزا"],
+      "🇺🇸 الولايات المتحدة - USA": ["بايبال", "فيزا", "ماستر كارد"],
+      "🇬🇧 بريطانيا - UK": ["بايبال", "فيزا", "ماستر كارد"],
+      "🇫🇷 فرنسا - France": ["بايبال", "فيزا", "ماستر كارد"],
+      "🇩🇪 ألمانيا - Germany": ["بايبال", "ماستر كارد", "تحويل بنكي"],
+      "🇨🇦 كندا - Canada": ["بايبال", "فيزا", "ماستر كارد"],
+      "🇮🇹 إيطاليا - Italy": ["بايبال", "ماستر كارد", "فيزا"],
+      "🇪🇸 إسبانيا - Spain": ["بايبال", "فيزا", "ماستر كارد"],
+      "🇷🇺 روسيا - Russia": ["مير", "تحويل بنكي", "فيزا"],
+      "🇮🇳 الهند - India": ["UPI", "بايبال", "فيزا"],
+      "🇯🇵 اليابان - Japan": ["بايبال", "فيزا", "ماستر كارد"],
+      "🇨🇳 الصين - China": ["Alipay", "WeChat Pay", "فيزا"],
+      "🇹🇭 تايلاند - Thailand": ["PromptPay", "فيزا", "بايبال"],
+      "🇲🇾 ماليزيا - Malaysia": ["Touch 'n Go", "فيزا", "بايبال"],
+      "🇦🇺 أستراليا - Australia": ["بايبال", "فيزا", "ماستر كارد"],
+      "🇧🇷 البرازيل - Brazil": ["Pix", "بايبال", "فيزا"],
+      "🇿🇦 جنوب أفريقيا - South Africa": ["PayFast", "فيزا", "تحويل بنكي"]
+    };
+
+    const countrySelect = document.getElementById("country");
+    const paymentSelect = document.getElementById("payment");
+
+    function populateCountries() {
+      for (let c in countryPayments) {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        countrySelect.appendChild(opt);
+      }
+    }
+    populateCountries();
+
+    function filterCountries() {
+      const query = document.getElementById("countrySearch").value.trim().toLowerCase();
+      countrySelect.innerHTML = "";
+      Object.keys(countryPayments)
+        .filter(c => c.toLowerCase().includes(query))
+        .forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c;
+          opt.textContent = c;
+          countrySelect.appendChild(opt);
+        });
+    }
+
+    function updatePayments() {
+      const selected = countrySelect.value;
+      paymentSelect.innerHTML = "";
+      if (countryPayments[selected]) {
+        countryPayments[selected].forEach(method => {
+          const opt = document.createElement("option");
+          opt.value = method;
+          opt.textContent = method;
+          paymentSelect.appendChild(opt);
+        });
+      }
+    }
+
+    function toggleCustomInput(value) {
+      document.getElementById("customCoins").style.display = value === "custom" ? "block" : "none";
+    }
+
+    function sendToTelegram() {
+      let userId = document.getElementById("userId").value.trim();
+      let coins = document.getElementById("coins").value;
+      if (coins === "custom") coins = document.getElementById("customCoins").value.trim();
+      let country = document.getElementById("country").value.trim();
+      let payment = document.getElementById("payment").value;
+
+      if (!userId || !coins || !country || !payment) {
+        alert("⚠️ الرجاء إدخال جميع المعلومات المطلوبة");
+        return;
+      }
+
+      let message = `طلب شحن هايا شات%0A🆔 ID: ${userId}%0A💎 الكمية: ${coins} كونز%0A🌍 الدولة: ${country}%0A💰 طريقة الدفع: ${payment}`;
+      let telegramUser = "HaSsSaN123";
+      window.open(`https://t.me/${telegramUser}?text=${message}`, "_blank");
+    }
+  </script>
+</body>
+</html>
